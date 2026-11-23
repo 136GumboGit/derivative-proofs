@@ -73,16 +73,22 @@ ${tri(ONE, U, { svg: '√(<tspan font-style="italic">u</tspan>² − 1)', aria: 
 
     // ---- Arc trig of negative inputs (each arc function once; each reference triangle twice) ----
     { type: 'neg', front: m('\\arcsin\\!\\left(-\\tfrac{1}{2}\\right)'), back: m('-\\dfrac{\\pi}{6}'),
+      circle: { t: -1/6, pt: '(√3/2, −1/2)', ang: '−π/6' },
       note: 'Range [−π/2, π/2]. Reference angle π/6 (30‑60‑90 triangle).' },
     { type: 'neg', front: m('\\arccos\\!\\left(-\\tfrac{\\sqrt{2}}{2}\\right)'), back: m('\\dfrac{3\\pi}{4}'),
+      circle: { t: 3/4, pt: '(−√2/2, √2/2)', ang: '3π/4' },
       note: 'Range [0, π]. Reference angle π/4 (45‑45‑90 triangle).' },
     { type: 'neg', front: m('\\arctan\\!\\left(-\\sqrt{3}\\right)'), back: m('-\\dfrac{\\pi}{3}'),
+      circle: { t: -1/3, pt: '(1/2, −√3/2)', ang: '−π/3' },
       note: 'Range (−π/2, π/2). Reference angle π/3 (30‑60‑90 triangle).' },
     { type: 'neg', front: m('\\operatorname{arccot}(-1)'), back: m('\\dfrac{3\\pi}{4}'),
+      circle: { t: 3/4, pt: '(−√2/2, √2/2)', ang: '3π/4' },
       note: 'Range (0, π). Reference angle π/4 (45‑45‑90 triangle).' },
     { type: 'neg', front: m('\\operatorname{arcsec}\\!\\left(-\\tfrac{2}{\\sqrt{3}}\\right)'), back: m('\\dfrac{5\\pi}{6}'),
+      circle: { t: 5/6, pt: '(−√3/2, 1/2)', ang: '5π/6' },
       note: 'Range [0, π], not π/2. Reference angle π/6 (30‑60‑90 triangle).' },
     { type: 'neg', front: m('\\operatorname{arccsc}\\!\\left(-\\tfrac{2}{\\sqrt{3}}\\right)'), back: m('-\\dfrac{\\pi}{3}'),
+      circle: { t: -1/3, pt: '(1/2, −√3/2)', ang: '−π/3' },
       note: 'Range [−π/2, π/2], not 0. Reference angle π/3 (30‑60‑90 triangle).' }
   ];
   const LABEL = { trig: 'Trig derivative', arc: 'Arc trig derivative', trend: 'Trend', neg: 'Negative input' };
@@ -127,6 +133,31 @@ ${tri(ONE, U, { svg: '√(<tspan font-style="italic">u</tspan>² − 1)', aria: 
   let deck = [];
   let pos = 0;
 
+
+  // Unit circle showing the arc from 0 to the answer angle, the terminal point,
+  // and the shaded reference triangle. c.t is the angle in units of π.
+  function unitCircle(c) {
+    const R = 80, cx = 160, cy = 105, th = c.t * Math.PI;
+    const X = a => cx + a, Y = a => cy - a;
+    const px = R * Math.cos(th), py = R * Math.sin(th);
+    const r = 24, ax = r * Math.cos(th), ay = r * Math.sin(th);
+    const sweep = th < 0 ? 1 : 0;
+    const ptx = X(px + (px >= 0 ? 9 : -9)), pty = Y(py + (py >= 0 ? 6 : -16));
+    const anchor = px >= 0 ? 'start' : 'end';
+    return `
+<svg class="tf-uc" viewBox="0 0 320 210" role="img" aria-label="Unit circle: angle ${c.ang} ends at the point ${c.pt}">
+<defs><marker id="tf-ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker></defs>
+<line x1="${cx - R - 14}" y1="${cy}" x2="${cx + R + 14}" y2="${cy}" stroke="#b9b9b9" stroke-width="1"/>
+<line x1="${cx}" y1="${cy - R - 14}" x2="${cx}" y2="${cy + R + 14}" stroke="#b9b9b9" stroke-width="1"/>
+<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#9aa3b5" stroke-width="1.5"/>
+<polygon points="${cx},${cy} ${X(px)},${cy} ${X(px)},${Y(py)}" fill="rgba(47,111,222,0.13)" stroke="currentColor" stroke-width="1.5"/>
+<line x1="${cx}" y1="${cy}" x2="${X(px)}" y2="${Y(py)}" stroke="currentColor" stroke-width="2.5"/>
+<path d="M ${X(r)} ${cy} A ${r} ${r} 0 0 ${sweep} ${X(ax)} ${Y(ay)}" fill="none" stroke="var(--accent)" stroke-width="2.5" marker-end="url(#tf-ah)"/>
+<circle cx="${X(px)}" cy="${Y(py)}" r="4" fill="currentColor"/>
+<text x="${ptx}" y="${pty}" text-anchor="${anchor}" class="tf-uc-pt">${c.pt}</text>
+</svg>`;
+  }
+
   function typeset() {
     const MJ = window.MathJax;
     if (MJ && MJ.typesetPromise) {
@@ -145,6 +176,7 @@ ${tri(ONE, U, { svg: '√(<tspan font-style="italic">u</tspan>² − 1)', aria: 
     } else {
       front.innerHTML = `<div class="tf-math">${c.front}</div>`;
       back.innerHTML = `<div class="tf-math">${c.back}</div>` +
+        (c.circle ? unitCircle(c.circle) : '') +
         (c.note ? `<div class="tf-note">${c.note}</div>` : '');
     }
     tags.forEach(el => { el.textContent = LABEL[c.type]; });

@@ -443,3 +443,6 @@ h3 { font-size: 1.15rem; font-weight: normal; font-style: italic; margin: 1.4rem
 .tf-lab { font: 17px Georgia, 'Times New Roman', serif; fill: currentColor; }
 .tf-expr { fill: var(--accent); font-weight: bold; }
 .tf-tri figcaption { font: 0.78rem Helvetica, Arial, sans-serif; color: var(--muted); line-height: 1.3; }
+.tf-uc { width: 290px; max-width: 92%; height: auto; display: block; margin: 6px auto 0; color: var(--text); }
+.tf-uc-ang { font: bold 13px Georgia, serif; fill: var(--accent); }
+.tf-uc-pt { font: 16px Georgia, serif; fill: currentColor; }
