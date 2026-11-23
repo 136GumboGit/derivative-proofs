@@ -437,3 +437,9 @@ h3 { font-size: 1.15rem; font-weight: normal; font-style: italic; margin: 1.4rem
 .tf-note { display: block; margin-top: 14px; font: italic 0.95rem Georgia, serif; color: var(--muted); max-width: 40ch; }
 .kf-front .tf-note { color: #c9cfdb; }
 .kf-front mjx-container { color: #f5f3ee; }
+.tf-tris { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin: 12px 0 2px; }
+.tf-tri { margin: 0; width: 210px; max-width: 46%; }
+.tf-tri svg { width: 100%; height: auto; display: block; color: var(--text); }
+.tf-lab { font: 17px Georgia, 'Times New Roman', serif; fill: currentColor; }
+.tf-expr { fill: var(--accent); font-weight: bold; }
+.tf-tri figcaption { font: 0.78rem Helvetica, Arial, sans-serif; color: var(--muted); line-height: 1.3; }

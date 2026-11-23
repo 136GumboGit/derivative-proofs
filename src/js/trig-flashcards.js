@@ -6,6 +6,26 @@
   const m = s => `\\(${s}\\)`;
   const D = f => m(`\\dfrac{d}{dx}\\big[${f}\\big]`);
 
+  // Right triangle with the right angle at bottom left.
+  // leg = vertical side label, hyp = hypotenuse label, base = bottom side (the expression).
+  const tri = (leg, hyp, base, caption) => `
+<figure class="tf-tri">
+<svg viewBox="0 0 220 150" role="img" aria-label="Right triangle: hypotenuse ${hyp.aria}, side ${leg.aria}, third side ${base.aria}">
+<polygon points="40,20 40,115 190,115" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="40,103 52,103 52,115" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text x="30" y="72" text-anchor="end" class="tf-lab">${leg.svg}</text>
+<text x="124" y="58" text-anchor="start" class="tf-lab">${hyp.svg}</text>
+<text x="115" y="140" text-anchor="middle" class="tf-lab tf-expr">${base.svg}</text>
+</svg>
+<figcaption>${caption}</figcaption>
+</figure>`;
+  const U = { svg: '<tspan font-style="italic">u</tspan>', aria: 'u' };
+  const ONE = { svg: '1', aria: '1' };
+  const TRIANGLES = `<div class="tf-tris">
+${tri(U, ONE, { svg: '√(1 − <tspan font-style="italic">u</tspan>²)', aria: 'square root of 1 minus u squared' }, 'Hypotenuse 1, side <i>u</i>: arcsin, arccos')}
+${tri(ONE, U, { svg: '√(<tspan font-style="italic">u</tspan>² − 1)', aria: 'square root of u squared minus 1' }, 'Hypotenuse <i>u</i>, side 1: arcsec, arccsc')}
+</div>`;
+
   // front = question side, back = answer side
   const CARDS = [
     // ---- Six trig functions ----
@@ -44,6 +64,7 @@
     { type: 'trend',
       front: 'What do all six arc trig derivatives have in common?',
       back: `<b>All the expressions represent combinations of geometric lengths on a triangle with a side or a hypotenuse equal to ${m('u')} or 1.</b>
+             ${TRIANGLES}
              <span class="tf-note">Only three shapes appear: ${m('\\sqrt{1-u^2}')}, ${m('1+u^2')}, and ${m('|u|\\sqrt{u^2-1}')}.</span>` },
     { type: 'trend',
       front: 'Arc trig of a negative input: which quadrant is the answer in?',
