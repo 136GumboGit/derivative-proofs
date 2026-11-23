@@ -429,3 +429,11 @@ h3 { font-size: 1.15rem; font-weight: normal; font-style: italic; margin: 1.4rem
 .kf-keys { margin-top: 14px; text-align: center; color: var(--muted); font: 0.8rem Helvetica, Arial, sans-serif; }
 .kf-keys kbd { font: 500 0.75rem Helvetica, Arial, sans-serif; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; }
 @media (prefers-reduced-motion: reduce) { .kf-card { transition: none; } }
+
+/* ---------- Trig derivative flashcards (reuses .kf-* card styles) ---------- */
+.tf-math { font-size: clamp(1.5rem, 5vw, 2.2rem); line-height: 1.4; }
+.tf-q { font-size: clamp(1.1rem, 3vw, 1.35rem); max-width: 36ch; }
+.tf-a { font-size: clamp(1rem, 2.8vw, 1.15rem); max-width: 40ch; }
+.tf-note { display: block; margin-top: 14px; font: italic 0.95rem Georgia, serif; color: var(--muted); max-width: 40ch; }
+.kf-front .tf-note { color: #c9cfdb; }
+.kf-front mjx-container { color: #f5f3ee; }
