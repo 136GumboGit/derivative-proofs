@@ -446,3 +446,8 @@ h3 { font-size: 1.15rem; font-weight: normal; font-style: italic; margin: 1.4rem
 .tf-uc { width: 290px; max-width: 92%; height: auto; display: block; margin: 6px auto 0; color: var(--text); }
 .tf-uc-ang { font: bold 13px Georgia, serif; fill: var(--accent); }
 .tf-uc-pt { font: 16px Georgia, serif; fill: currentColor; }
+.tf-tri { width: 190px; max-width: 31%; }
+.tf-rc { width: 230px; max-width: 46%; }
+.tf-uc-sm { width: 100%; max-width: 100%; margin: 0; }
+.tf-eq { font-size: clamp(1.15rem, 3.6vw, 1.5rem); margin: 12px 0 4px; }
+@media (max-width: 520px) { .tf-tri { max-width: 46%; } }
