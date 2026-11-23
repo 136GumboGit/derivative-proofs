@@ -1,6 +1,8 @@
 module.exports = function(eleventyConfig) {
   eleventyConfig.addPassthroughCopy("src/css");
   eleventyConfig.addPassthroughCopy("src/js");
+  // Standalone animation pages, copied as-is (kept outside src/ so they aren't templated)
+  eleventyConfig.addPassthroughCopy({ "animations": "animations" });
 
   eleventyConfig.addCollection("proofs", function(collectionApi) {
     return collectionApi.getFilteredByGlob("src/proofs/*.md").sort((a, b) => {

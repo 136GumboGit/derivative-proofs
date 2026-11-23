@@ -10,3 +10,5 @@ title: Derivative Proofs
 <p>These pages are meant as a clean reference for students working through first-principles differentiation.</p>
 
 <p><a href="/proofs/">Browse all proofs &rarr;</a></p>
+
+<p><a href="/animations/stick-figure-runner/">Interactive: Stick Figure Runner (velocity) &rarr;</a></p>

@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stick Figure Runner: Velocity</title>
+<style>
+  :root { --ink:#1d2330; --panel:#f6f4ef; --accent:#2f6fde; --neg:#d2553c; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color:var(--ink); background:#fff; }
+  .wrap { display:flex; height:100%; min-height:420px; }
+  .stage { position:relative; flex:1; min-width:0; }
+  canvas { display:block; width:100%; height:100%; }
+  .hud { position:absolute; left:16px; top:14px; background:rgba(255,255,255,.85); border-radius:10px; padding:10px 14px; font-size:15px; line-height:1.5; box-shadow:0 1px 4px rgba(0,0,0,.12); }
+  .hud b { font-variant-numeric: tabular-nums; }
+  .hud a { font-size:13px; color:var(--accent); }
+  .panel { width:150px; background:var(--panel); border-left:1px solid #ddd8cc; display:flex; flex-direction:column; align-items:center; padding:16px 8px; gap:10px; }
+  .panel h2 { font-size:15px; margin:0; text-align:center; }
+  .vread { font-size:26px; font-weight:700; font-variant-numeric: tabular-nums; }
+  .dir { font-size:13px; min-height:18px; color:#555; text-align:center; }
+  .sliderbox { flex:1; display:flex; align-items:stretch; gap:6px; min-height:180px; }
+  .ticks { display:flex; flex-direction:column; justify-content:space-between; font-size:13px; text-align:right; padding:6px 0; font-variant-numeric: tabular-nums; }
+  input[type=range] {
+    writing-mode: vertical-lr; direction: rtl; -webkit-appearance: slider-vertical; appearance: slider-vertical;
+    width:36px; height:100%; margin:0; accent-color: var(--accent); cursor:pointer;
+  }
+  button { font:inherit; font-size:14px; padding:6px 14px; border-radius:8px; border:1px solid #b9b3a5; background:#fff; cursor:pointer; }
+  button:hover { background:#eef2fb; }
+  .hint { font-size:11px; color:#777; text-align:center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="stage">
+    <canvas id="c"></canvas>
+    <div class="hud">
+      Velocity: <b id="hv">0.0 m/s</b><br>
+      Position: <b id="hx">0.0 m</b><br>
+      <a href="/">&larr; Home</a>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>Velocity</h2>
+    <div class="vread" id="vr">0.0</div>
+    <div class="dir" id="dir">at rest</div>
+    <div class="sliderbox">
+      <div class="ticks"><span>+10</span><span>+5</span><span>0</span><span>−5</span><span>−10</span></div>
+      <input id="v" type="range" min="-10" max="10" step="0.5" value="0" aria-label="Velocity in meters per second" orient="vertical">
+    </div>
+    <div>m/s</div>
+    <button id="stop">Stop (v = 0)</button>
+    <button id="reset">Reset position</button>
+    <div class="hint">Arrow keys ↑ ↓ also work</div>
+  </div>
+</div>
+<script>
+(() => {
+  const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+  const slider = document.getElementById('v');
+  const PPM = 40;            // pixels per meter at the ground layer
+  let W = 0, H = 0, dpr = 1;
+  let v = 0, x = 0, phase = 0, facing = 1, last = performance.now();
+  const flown = new Map();   // bird id -> flight state
+
+  function resize() {
+    const r = cv.getBoundingClientRect();
+    dpr = window.devicePixelRatio || 1;
+    W = r.width; H = r.height;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // deterministic pseudo-random from an integer, so scenery is the same going forward or back
+  function rnd(n, salt) {
+    let h = (n * 374761393 + salt * 668265263) | 0;
+    h = (h ^ (h >>> 13)) * 1274126177 | 0;
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+
+  function setV(val) {
+    v = Math.max(-10, Math.min(10, val));
+    slider.value = v;
+    const s = (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1);
+    document.getElementById('vr').textContent = s;
+    document.getElementById('vr').style.color = v < 0 ? 'var(--neg)' : v > 0 ? 'var(--accent)' : 'var(--ink)';
+    document.getElementById('hv').textContent = s + ' m/s';
+    document.getElementById('dir').textContent = v > 0 ? 'moving forward →' : v < 0 ? '← moving backward' : 'at rest';
+  }
+  slider.addEventListener('input', () => setV(parseFloat(slider.value)));
+  document.getElementById('stop').onclick = () => setV(0);
+  document.getElementById('reset').onclick = () => { x = 0; flown.clear(); };
+  window.addEventListener('keydown', e => {
+    if (e.target === slider) return;
+    if (e.key === 'ArrowUp') { setV(v + 0.5); e.preventDefault(); }
+    if (e.key === 'ArrowDown') { setV(v - 0.5); e.preventDefault(); }
+  });
+
+  // ---------- scenery ----------
+  function groundY() { return H * 0.78; }
+
+  function drawSky() {
+    const g = ctx.createLinearGradient(0, 0, 0, groundY());
+    g.addColorStop(0, '#9fd0f5'); g.addColorStop(1, '#e3f2fc');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, groundY());
+  }
+
+  function drawClouds() {           // very far: moves at 5% of ground speed
+    const off = x * PPM * 0.05, span = 380;
+    const first = Math.floor(off / span) - 1;
+    ctx.fillStyle = 'rgba(255,255,255,.9)';
+    for (let i = first; i < first + W / span + 3; i++) {
+      const cx = i * span - off + rnd(i, 1) * 200, cy = 40 + rnd(i, 2) * H * 0.18, s = 0.7 + rnd(i, 3) * 0.6;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 46 * s, 16 * s, 0, 0, 7);
+      ctx.ellipse(cx + 28 * s, cy - 10 * s, 30 * s, 16 * s, 0, 0, 7);
+      ctx.ellipse(cx - 26 * s, cy - 6 * s, 24 * s, 12 * s, 0, 0, 7);
+      ctx.fill();
+    }
+  }
+
+  function drawHills(factor, color, baseH, amp, salt) {   // middle distance: slower than ground
+    const off = x * PPM * factor, gy = groundY();
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.moveTo(0, gy);
+    for (let sx = 0; sx <= W + 10; sx += 10) {
+      const wx = (sx + off) / 160;
+      const i = Math.floor(wx), f = wx - i, t = f * f * (3 - 2 * f);
+      const h = rnd(i, salt) * (1 - t) + rnd(i + 1, salt) * t;
+      ctx.lineTo(sx, gy - baseH - h * amp);
+    }
+    ctx.lineTo(W, gy); ctx.closePath(); ctx.fill();
+  }
+
+  function drawGround() {
+    const gy = groundY();
+    ctx.fillStyle = '#8cc56b'; ctx.fillRect(0, gy, W, H - gy);
+    ctx.fillStyle = '#c9b48a'; ctx.fillRect(0, gy + 10, W, 26);        // dirt path
+    // meter marks on the path: these move at exactly the runner's speed
+    const off = x * PPM, cx = W / 2;
+    const m0 = Math.floor((off - cx) / PPM) - 1, m1 = m0 + Math.ceil(W / PPM) + 3;
+    ctx.strokeStyle = 'rgba(80,60,30,.55)'; ctx.fillStyle = 'rgba(60,45,20,.8)';
+    ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center';
+    for (let m = m0; m <= m1; m++) {
+      const sx = cx + m * PPM - off;
+      const big = m % 5 === 0;
+      ctx.lineWidth = big ? 2 : 1;
+      ctx.beginPath(); ctx.moveTo(sx, gy + 10); ctx.lineTo(sx, gy + (big ? 26 : 18)); ctx.stroke();
+      if (big) ctx.fillText(m + ' m', sx, gy + 50);
+    }
+    // grass tufts
+    ctx.strokeStyle = '#5f9e45'; ctx.lineWidth = 1.5;
+    const t0 = Math.floor((off - cx) / 23) - 1;
+    for (let i = t0; i < t0 + W / 23 + 3; i++) {
+      const sx = cx + i * 23 - off + rnd(i, 9) * 12, sy = gy + 62 + rnd(i, 10) * (H - gy - 70);
+      ctx.beginPath(); ctx.moveTo(sx - 3, sy); ctx.lineTo(sx - 5, sy - 6);
+      ctx.moveTo(sx, sy); ctx.lineTo(sx, sy - 8); ctx.moveTo(sx + 3, sy); ctx.lineTo(sx + 5, sy - 6); ctx.stroke();
+    }
+  }
+
+  // objects on the ground: one slot every 6 m
+  function forEachSlot(spacingM, salt, fn) {
+    const off = x * PPM, cx = W / 2, sp = spacingM * PPM;
+    const i0 = Math.floor((off - cx - 200) / sp), i1 = Math.ceil((off - cx + W + 200) / sp);
+    for (let i = i0; i <= i1; i++) fn(i, cx + i * sp - off + rnd(i, salt) * sp * 0.6);
+  }
+
+  function drawTree(sx, gy, s, kind) {
+    ctx.fillStyle = '#7a5532'; ctx.fillRect(sx - 5 * s, gy - 60 * s, 10 * s, 60 * s);
+    if (kind < 0.5) {      // round tree
+      ctx.fillStyle = '#3f8f3a';
+      ctx.beginPath(); ctx.arc(sx, gy - 82 * s, 34 * s, 0, 7); ctx.fill();
+      ctx.fillStyle = '#4ea547';
+      ctx.beginPath(); ctx.arc(sx - 12 * s, gy - 92 * s, 18 * s, 0, 7); ctx.fill();
+    } else {               // pine
+      ctx.fillStyle = '#2f7a46';
+      for (let k = 0; k < 3; k++) {
+        const top = gy - (70 + k * 26) * s - 30 * s, w = (40 - k * 9) * s;
+        ctx.beginPath(); ctx.moveTo(sx, top); ctx.lineTo(sx - w, top + 46 * s); ctx.lineTo(sx + w, top + 46 * s); ctx.fill();
+      }
+    }
+  }
+
+  function drawRock(sx, gy, s) {
+    ctx.fillStyle = '#8d8f94';
+    ctx.beginPath();
+    ctx.moveTo(sx - 18 * s, gy + 4); ctx.lineTo(sx - 14 * s, gy - 10 * s); ctx.lineTo(sx - 2 * s, gy - 17 * s);
+    ctx.lineTo(sx + 12 * s, gy - 12 * s); ctx.lineTo(sx + 19 * s, gy + 4); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.25)';
+    ctx.beginPath(); ctx.moveTo(sx - 12 * s, gy - 9 * s); ctx.lineTo(sx - 2 * s, gy - 15 * s); ctx.lineTo(sx - 4 * s, gy - 7 * s); ctx.fill();
+  }
+
+  function drawBird(sx, by, t, dirFace, flying) {
+    ctx.save(); ctx.translate(sx, by); ctx.scale(dirFace, 1);
+    ctx.fillStyle = '#5a4636';
+    if (flying) {
+      const flap = Math.sin(t * 25) * 10;
+      ctx.beginPath(); ctx.ellipse(0, 0, 10, 6, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#5a4636'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-2, -2); ctx.lineTo(-10, -8 - flap); ctx.moveTo(2, -2); ctx.lineTo(10, -8 - flap); ctx.stroke();
+    } else {
+      const peck = Math.max(0, Math.sin(t * 3)) ** 8;   // occasional peck
+      ctx.strokeStyle = '#c98a2f'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(-2, 0); ctx.lineTo(-3, 9); ctx.moveTo(2, 0); ctx.lineTo(3, 9); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(0, -4, 10, 7, -0.15, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-9, -6); ctx.lineTo(-17, -3); ctx.lineTo(-9, -1); ctx.fill();   // tail
+      const hx = 9, hy = -9 + peck * 10;
+      ctx.beginPath(); ctx.arc(hx, hy, 5, 0, 7); ctx.fill();
+      ctx.fillStyle = '#e0a53a'; ctx.beginPath(); ctx.moveTo(hx + 4, hy - 1); ctx.lineTo(hx + 10, hy + 1); ctx.lineTo(hx + 4, hy + 2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(hx + 1.5, hy - 1.5, 1.4, 0, 7); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // ---------- runner ----------
+  function limb(x0, y0, a1, l1, a2, l2) {
+    const kx = x0 + Math.sin(a1) * l1, ky = y0 + Math.cos(a1) * l1;
+    const fx = kx + Math.sin(a1 + a2) * l2, fy = ky + Math.cos(a1 + a2) * l2;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(kx, ky); ctx.lineTo(fx, fy); ctx.stroke();
+  }
+
+  function drawRunner(t) {
+    const gy = groundY(), cx = W / 2;
+    const speed = Math.abs(v), k = Math.min(1, speed / 3);   // how much "running" vs standing
+    const lean = 0.03 + 0.14 * Math.min(1, speed / 10);
+    const bounce = k * Math.abs(Math.sin(phase)) * 6;
+    const hipY = gy - 67 - bounce;
+    ctx.save(); ctx.translate(cx, 0); ctx.scale(facing, 1);
+    ctx.strokeStyle = '#1d2330'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const sw = 0.95 * k, p = phase;
+    // back leg & arm drawn lighter for depth
+    ctx.strokeStyle = '#59606e';
+    limb(0, hipY, Math.sin(p + Math.PI) * sw, 36, -(0.2 + k * (Math.max(0, Math.sin(p + Math.PI + 1.2)) * 1.6)), 36);
+    const shX = Math.sin(lean) * 50, shY = hipY - Math.cos(lean) * 50;
+    limb(shX, shY, Math.sin(p) * sw * 0.9, 24, 0.3 + k * 1.2, 22);
+    ctx.strokeStyle = '#1d2330';
+    // torso & head
+    ctx.beginPath(); ctx.moveTo(0, hipY); ctx.lineTo(shX, shY); ctx.stroke();
+    ctx.beginPath(); ctx.arc(shX + Math.sin(lean) * 16, shY - 16, 12, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke();
+    // front leg & arm
+    limb(0, hipY, Math.sin(p) * sw, 36, -(0.2 + k * (Math.max(0, Math.sin(p + 1.2)) * 1.6)), 36);
+    limb(shX, shY, Math.sin(p + Math.PI) * sw * 0.9, 24, 0.3 + k * 1.2, 22);
+    ctx.restore();
+    // shadow
+    ctx.fillStyle = 'rgba(0,0,0,.15)';
+    ctx.beginPath(); ctx.ellipse(cx, gy + 4, 26, 5, 0, 0, 7); ctx.fill();
+  }
+
+  // ---------- loop ----------
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    x += v * dt;
+    phase += (Math.abs(v) / 2.2) * Math.PI * 2 * dt * 0.55;
+    if (v > 0) facing = 1; else if (v < 0) facing = -1;
+    document.getElementById('hx').textContent = x.toFixed(1) + ' m';
+    const t = now / 1000, gy = groundY();
+
+    drawSky(); drawClouds();
+    drawHills(0.12, '#b8d7b0', H * 0.12, H * 0.10, 4);
+    drawHills(0.35, '#93c487', H * 0.04, H * 0.08, 5);
+    drawGround();
+
+    // trees (behind runner), rocks
+    forEachSlot(7, 11, (i, sx) => { if (rnd(i, 12) < 0.75) drawTree(sx, gy + 8, 0.8 + rnd(i, 13) * 0.5, rnd(i, 14)); });
+    forEachSlot(5, 21, (i, sx) => { if (rnd(i, 22) < 0.6) drawRock(sx, gy + 8, 0.7 + rnd(i, 23) * 0.8); });
+
+    // birds on the ground; they fly off when the runner gets close
+    forEachSlot(18, 31, (i, sx) => {
+      if (rnd(i, 32) > 0.7) return;
+      const id = i;
+      let f = flown.get(id);
+      const dist = sx - W / 2;
+      if (!f && Math.abs(dist) < 70 && v !== 0) {
+        f = { t0: t, dir: dist >= 0 ? 1 : -1 }; flown.set(id, f);
+      }
+      if (f) {
+        const ft = t - f.t0;
+        if (ft > 6) return;               // long gone
+        const bx = sx + f.dir * ft * 120, byy = gy + 20 - ft * 110;
+        drawBird(bx, byy, t, f.dir, true);
+      } else {
+        drawBird(sx, gy + 26, t + i, rnd(i, 33) < 0.5 ? 1 : -1, false);
+      }
+    });
+    // let birds land again once they are well off screen
+    for (const [id] of flown) {
+      const sx = W / 2 + id * 18 * PPM - x * PPM;
+      if (Math.abs(sx - W / 2) > W) flown.delete(id);
+    }
+
+    drawRunner(t);
+    requestAnimationFrame(frame);
+  }
+  setV(0);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
