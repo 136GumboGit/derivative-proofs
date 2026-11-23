@@ -451,3 +451,11 @@ h3 { font-size: 1.15rem; font-weight: normal; font-style: italic; margin: 1.4rem
 .tf-uc-sm { width: 100%; max-width: 100%; margin: 0; }
 .tf-eq { font-size: clamp(1.15rem, 3.6vw, 1.5rem); margin: 12px 0 4px; }
 @media (max-width: 520px) { .tf-tri { max-width: 46%; } }
+
+/* ---------- Ionic compound flashcards (reuses .kf-* and .tf-note styles) ---------- */
+.ic-big { margin-top: 10px; font-size: clamp(2.4rem, 9vw, 3.8rem); }
+.ic-back .kf-math { font-size: clamp(2.4rem, 9vw, 3.8rem); }
+.ic-ans { display: inline-block; font-size: 1.45em; font-weight: bold; }
+.ic-wrong { text-decoration: line-through; text-decoration-color: #e57373; white-space: nowrap; }
+.kf-text sub { font-size: 0.65em; }
+.kf-text sup { font-size: 0.65em; }
