@@ -43,7 +43,7 @@
              Their cofunctions ${m('\\cot')} and ${m('\\csc')} mirror them with csc and a minus sign: ${m('-\\csc^2 u')} and ${m('-\\csc u \\cot u')}.` },
     { type: 'trend',
       front: 'What do all six arc trig derivatives have in common?',
-      back: `<b>No trig functions are left.</b> Each one is algebraic in ${m('u')}, times ${m("u'")}.
+      back: `<b>All the expressions represent combinations of geometric lengths on a triangle with a side or a hypotenuse equal to ${m('u')} or 1.</b>
              <span class="tf-note">Only three shapes appear: ${m('\\sqrt{1-u^2}')}, ${m('1+u^2')}, and ${m('|u|\\sqrt{u^2-1}')}.</span>` },
     { type: 'trend',
       front: 'Arc trig of a negative input: which quadrant is the answer in?',
