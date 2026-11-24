@@ -71,18 +71,19 @@ ${tri(ONE, U, { svg: `√(${iu}² − 1)`, aria: 'square root of u squared minus
              ${TRIANGLES}
              <span class="tf-note">Only three shapes appear: ${m('\\sqrt{1-u^2}')}, ${m('1+u^2')}, and ${m('|u|\\sqrt{u^2-1}')}.</span>` },
     { type: 'trend',
-      front: 'Arc trig of a negative input: which quadrant is the answer in?',
-      back: `<b>arcsin, arctan, arccsc:</b> a negative angle, ${m('-\\theta_{\\text{ref}}')} (Quadrant IV).<br>
-             <b>arccos, arccot, arcsec:</b> ${m('\\pi - \\theta_{\\text{ref}}')} (Quadrant II).` },
-    { type: 'trend',
-      front: 'Which half of the unit circle does each arc trig function land in?',
-      back: `<b>arcsin, arctan, arccsc:</b> the right half, from ${m('-\\tfrac{\\pi}{2}')} to ${m('\\tfrac{\\pi}{2}')}.<br>
-             <b>arccos, arccot, arcsec:</b> the top half, from ${m('0')} to ${m('\\pi')}.
-             <div class="tf-tris">
-             ${rangeCircle({ from: -1/2, to: 1/2, closed: [true, true], ends: ['−π/2', 'π/2'] }, 'arcsin, arctan, arccsc', true)}
-             ${rangeCircle({ from: 0, to: 1, closed: [true, true], ends: ['0', 'π'] }, 'arccos, arccot, arcsec', true)}
-             </div>
-             <span class="tf-note">The pairs split so every possible input has exactly one answer.</span>` },
+      front: `Arc trig functions take a ratio as the input and return an angle (an arc on the unit circle) as the output.<br>
+              SOH and CAH ratios run from ${m('-1')} to ${m('1')}. TOA ratios run from ${m('-\\infty')} to ${m('\\infty')}.<br>
+              <b>Which quadrant is never used for an output?</b>`,
+      back: `<b>Quadrant III.</b><br>
+             Outputs only land in Q1, Q2, and −Q1 = Q4 (negative angles from ${m('-\\tfrac{\\pi}{2}')} to ${m('0')}).
+             ${quadrantCircle()}
+             <table class="tf-signs">
+             <tr><th>Input</th><th>Output lands in</th></tr>
+             <tr><td>positive</td><td>Q1</td></tr>
+             <tr><td>negative: arccos, arccot, arcsec</td><td>Q2</td></tr>
+             <tr><td>negative: arcsin, arctan, arccsc</td><td>−Q1 = Q4</td></tr>
+             </table>
+             <span class="tf-note">Every ratio gets exactly one answer, so Q3 is never needed.</span>` },
 
     // ---- Arc trig values & ranges: ranges first ----
     { type: 'vals', kind: 'range', front: `Range of ${m('\\arcsin')}`, back: m('\\left[-\\tfrac{\\pi}{2},\\ \\tfrac{\\pi}{2}\\right]'),
@@ -252,6 +253,34 @@ ${txt(r.from, r.ends[0])}${txt(r.to, r.ends[1])}
 ${holes.map(h => txt(h[0], h[1])).join('')}
 </svg>`;
     return caption ? `<figure class="tf-tri tf-rc">${svg}<figcaption>${caption}</figcaption></figure>` : svg;
+  }
+
+
+  // Unit circle with Q1, Q2 and Q4 (as −Q1) shaded and Q3 grayed out as never used.
+  function quadrantCircle() {
+    const R = 82, cx = 160, cy = 108;
+    const wedge = (x1, y1, x2, y2, fill) =>
+      `<path d="M ${cx} ${cy} L ${x1} ${y1} A ${R} ${R} 0 0 0 ${x2} ${y2} Z" fill="${fill}" stroke="#fff" stroke-width="2"/>`;
+    const t = (x, y, s, cls) => `<text x="${x}" y="${y}" text-anchor="middle" class="${cls}">${s}</text>`;
+    return `
+<svg class="tf-uc tf-qc" viewBox="0 0 320 218" role="img" aria-label="Unit circle: Q1, Q2 and negative Q1 (Q4) are used for outputs; Q3 is never used">
+${wedge(cx + R, cy, cx, cy - R, 'rgba(47,111,222,0.28)')}
+${wedge(cx, cy - R, cx - R, cy, 'rgba(47,111,222,0.28)')}
+${wedge(cx - R, cy, cx, cy + R, '#e4e4e4')}
+${wedge(cx, cy + R, cx + R, cy, 'rgba(47,111,222,0.16)')}
+<line x1="${cx - R - 12}" y1="${cy}" x2="${cx + R + 12}" y2="${cy}" stroke="#9aa3b5" stroke-width="1"/>
+<line x1="${cx}" y1="${cy - R - 12}" x2="${cx}" y2="${cy + R + 12}" stroke="#9aa3b5" stroke-width="1"/>
+<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#9aa3b5" stroke-width="1.5"/>
+${t(cx + 40, cy - 30, 'Q1', 'tf-q-lab')}
+${t(cx - 40, cy - 30, 'Q2', 'tf-q-lab')}
+${t(cx + 41, cy + 38, '−Q1 = Q4', 'tf-q-sm')}
+${t(cx - 41, cy + 34, 'Q3', 'tf-q-off')}
+${t(cx - 41, cy + 50, 'never used', 'tf-q-off tf-q-xs')}
+${t(cx + R + 20, cy + 5, '0', 'tf-uc-pt')}
+${t(cx, cy - R - 16, 'π/2', 'tf-uc-pt')}
+${t(cx - R - 20, cy + 5, 'π', 'tf-uc-pt')}
+${t(cx, cy + R + 28, '−π/2', 'tf-uc-pt')}
+</svg>`;
   }
 
   function typeset() {
