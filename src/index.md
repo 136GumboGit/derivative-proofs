@@ -12,3 +12,5 @@ title: Derivative Proofs
 <p><a href="/proofs/">Browse all proofs &rarr;</a></p>
 
 <p><a href="/animations/stick-figure-runner/">Interactive: Stick Figure Runner (velocity) &rarr;</a></p>
+
+<p><a href="/animations/spot-the-derivative/">Interactive: Spot the Derivative Hiding in the Limit &rarr;</a></p>

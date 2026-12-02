@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spot the Derivative</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm classroom tool, one question at a time, friendly feedback
+   IDEA: a sheet of graph paper under a detective's magnifying glass
+   PICTURE: the limit itself, large, with a lens that turns numbers into function calls
+   COLOUR and TYPE: white graph paper, ink navy, highlighter yellow, pen blue for inputs; STIX for math, Atkinson for UI
+   LAYOUT: rule ribbon, the problem large, then one row of answer choices */
+:root{color-scheme:light dark;
+ --bg:light-dark(#eef2f7,#0c1322);--paper:light-dark(#ffffff,#131d31);--grid:light-dark(#dfe8f4,#1d2a44);
+ --ink:light-dark(#10213a,#e6edf8);--soft:light-dark(#4d5d75,#9fb0c9);--line:light-dark(#c9d4e3,#2a3a58);
+ --hi:light-dark(#ffe45c,#5c4d00);--hiInk:light-dark(#10213a,#fff2a8);--pen:light-dark(#1b5ed6,#7fb0ff);
+ --ok:light-dark(#17703f,#6fd49b);--bad:light-dark(#b3261e,#ff8d84);--okBg:light-dark(#e6f5ec,#10301f);--badBg:light-dark(#fdeceb,#3a1513)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+.home{display:inline-block;margin-bottom:10px;font-size:15px;color:var(--pen)}
+.wrap{max-width:900px;margin:0 auto;padding:clamp(18px,3vw,36px) max(4vw,14px) 48px}
+h1{font-size:clamp(28px,4.4vw,42px);line-height:1.05;margin:0 0 12px;text-wrap:balance}
+.nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.grp{font-size:13px;color:var(--soft);width:100%;margin-top:4px}
+.dot{width:40px;height:40px;border-radius:50%;border:2px solid var(--line);background:var(--paper);color:var(--ink);font:700 15px "Atkinson Hyperlegible",sans-serif;cursor:pointer}
+.dot.fin{border-color:var(--ok);color:var(--ok)}
+.dot.cur{border-color:var(--ink);background:var(--ink);color:var(--paper)}.dot.cur.fin{background:var(--ok);border-color:var(--ok)}
+.dir{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 20px;margin:0 0 16px}
+.dir h2{margin:0 0 4px;font-size:20px}.dir p{margin:0 0 8px}.dir ol{margin:0;padding-left:1.3em;display:grid;gap:6px}.dir i{font-family:"STIX Two Text",serif}
+.rule{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px;padding:0;list-style:none;font-size:14px}
+.rule li{background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:5px 12px}
+.rule b{color:var(--pen)}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.top{padding:16px 20px 0;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
+.src{font-weight:700;color:var(--soft);font-size:14px}
+.ask{font-size:18px}
+.stage{position:relative;margin:10px 14px 0;border-radius:10px;padding:60px 12px 44px;cursor:none;touch-action:none;
+ background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px;overflow-x:auto}
+.ex{display:flex;align-items:center;gap:.35em;width:max-content;margin:0 auto;font:400 clamp(26px,5.4vw,42px)/1.2 "STIX Two Text",Cambria,"Times New Roman",serif;color:var(--ink);user-select:none}
+.lim{display:flex;flex-direction:column;align-items:center;line-height:1}
+.lim small{font-size:.45em;margin-top:.2em;white-space:nowrap}
+.fr{display:flex;flex-direction:column;align-items:center}
+.nu{display:flex;align-items:baseline;gap:.25em;padding:0 .15em .08em;white-space:nowrap}
+.de{border-top:2px solid currentColor;padding:.08em .3em 0;white-space:nowrap;align-self:stretch;text-align:center}
+sup{font-size:.6em}
+.rt{white-space:nowrap}.ov{border-top:.06em solid currentColor;padding:0 .08em}
+.tk{position:relative;display:inline-grid;border-radius:6px;padding:0 .06em;transition:background .2s}
+.tk>.o,.tk>.r{grid-area:1/1;justify-self:center;white-space:nowrap}
+.tk .r{visibility:hidden}.tk.on .o{visibility:hidden}.tk.on .r{visibility:visible}
+.tk.on{background:var(--hi);color:var(--hiInk)}
+.tk.hot{outline:3px solid var(--pen);outline-offset:2px}
+.tk .tag{display:none;position:absolute;left:50%;bottom:100%;transform:translate(-50%,-8px);font:700 15px/1 "Atkinson Hyperlegible",sans-serif;color:var(--paper);background:var(--pen);padding:5px 8px;border-radius:6px;white-space:nowrap}
+.de .tk .tag{bottom:auto;top:100%;transform:translate(-50%,8px)}
+.tk.on .tag{display:block}
+.in{font-weight:400;color:var(--pen);border-bottom:2px solid var(--pen)}
+.found{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 20px 4px;font-size:15px;color:var(--soft)}
+.found b{color:var(--ink)}
+.btn{font:700 16px "Atkinson Hyperlegible",sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:2px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer}
+.btn.ghostb{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:focus-visible,.dot:focus-visible,.ch:focus-visible{outline:3px solid var(--pen);outline-offset:2px}
+.solve{margin:12px 20px 20px;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.solve h3{margin:0 0 2px;font-size:18px}
+.solve p{margin:0 0 12px;color:var(--soft)}
+.chs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.ch{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 14px;border-radius:10px;border:2px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;text-align:left;font:22px "STIX Two Text",serif}
+.ch .L{font:700 15px "Atkinson Hyperlegible",sans-serif;color:var(--soft)}
+.ch:hover:not(:disabled){border-color:var(--ink)}
+.ch.right{border-color:var(--ok);background:var(--okBg)}
+.ch.wrong{border-color:var(--bad);background:var(--badBg)}
+.ch:disabled{cursor:default}
+.fb{margin:10px 0 0;font-size:16px}.fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+.fb i,.fb .m{font-family:"STIX Two Text",serif}
+.result{display:none;margin:0 20px 20px;padding:16px 18px;border-radius:12px;background:var(--ink);color:var(--paper)}
+.result.show{display:block}
+.result .m{font:clamp(18px,3.2vw,23px)/1.5 "STIX Two Text",serif}
+.result p{margin:6px 0 0}
+.foot{display:flex;justify-content:space-between;gap:10px;margin-top:16px}
+.mag{position:fixed;left:0;top:0;pointer-events:none;z-index:9;display:none}
+.glass{position:absolute;left:0;top:0;width:180px;height:180px;border-radius:50%;overflow:hidden;border:5px solid var(--ink);background-color:var(--paper);
+ background-image:linear-gradient(var(--grid) 2px,transparent 2px),linear-gradient(90deg,var(--grid) 2px,transparent 2px);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.glass>.ex{position:absolute;transform-origin:0 0;margin:0}
+.handle{position:absolute;left:154px;top:154px;width:16px;height:64px;border-radius:8px;background:var(--ink);transform:rotate(-45deg);transform-origin:50% 0}
+@media(max-width:600px){.top,.found{padding-inline:14px}.solve,.result{margin-inline:12px}.ch{font-size:20px}}
+@media(prefers-reduced-motion:reduce){.tk{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <a class="home" href="/">&larr; Home</a>
+ <h1>Spot the derivative hiding in the limit</h1>
+ <section class="dir" aria-label="Directions">
+  <h2>Directions</h2>
+  <p>Every limit here is a derivative in disguise: it equals f′(a) for some function f and some number a. Your job is to spot f and a, then let the derivative do the work.</p>
+  <ol>
+   <li><b>Find the hidden function calls.</b> Move the magnifying glass over the limit. Numbers that are really function values rewrite themselves as function calls and get a label: f(x), f(a + h) or f(a). Stuck? Press <b>Reveal all</b>.</li>
+   <li><b>Read off f and a.</b> f is the function being applied. a is the point of application on the x-axis.</li>
+   <li><b>To solve the limit, solve for f′(a).</b> Don’t try to simplify the fraction. Find the derivative f′(x), then plug in x = a, and click your answer. Remember, if the input to f is something like 3x or 2x, then use the chain rule.</li>
+  </ol>
+ </section>
+ <nav class="nav" id="dots" aria-label="Questions"></nav>
+ <main class="card" id="card"></main>
+ <div class="foot">
+  <button class="btn ghostb" id="prev">← Previous</button>
+  <button class="btn" id="next">Next question →</button>
+ </div>
+</div>
+<div class="mag" id="mag"><div class="handle"></div><div class="glass" id="glass"></div></div>
+<script>
+{
+/* mini markup: $x → italic x, [..] → blue input, ^{..} → superscript, R{..} → square root */
+const m=s=>s.replace(/\$([a-z])/g,'<i>$1</i>').replace(/\[([^\]]*)\]/g,'<b class="in">$1</b>').replace(/\^\{([^}]*)\}/g,'<sup>$1</sup>').replace(/R\{([^}]*)\}/g,'<span class="rt">√<span class="ov">$1</span></span>');
+const FA='That’s f(a), the height of the graph at a. The limit is f′(a), the slope there.';
+const DNE='Plugging in gives 0/0. That isn’t a dead end: it’s the clue that this limit is a derivative.';
+const CH='Close, but you skipped the chain rule. The inside function gives an extra factor.';
+/* nu/de: strings are plain math; arrays are hidden calls [original, revealed, tag] */
+const Q0=[
+{g:'AP practice',src:'AP Practice #1',lim:'$x→π',nu:[['cos $x','cos([$x])','f(x)'],['+ 1','− cos([π])','f(a)']],de:'$x − π',
+ f:'cos $x',a:'π',work:'f′($x) = −sin $x, so f′(π) = −sin π = 0',ap:'(A): f(x) = cos x, c = π',
+ ch:[['0'],['−1',FA],['1','f′($x) = −sin $x. What is sin π?'],['does not exist',DNE]]},
+{g:'AP practice',src:'AP Practice #2',lim:'$h→0',nu:[['$e^{$e+$h}','$e^{[$e+$h]}','f(a+h)'],'−',['$e^{$e}','$e^{[$e]}','f(a)']],de:'$h',
+ f:'$e^{$x}',a:'$e',work:'f′($x) = $e^{$x}, so f′($e) = $e^{$e} ≈ 15.15',ap:'(C): lim (e^{e+h} − e^{e})/h',
+ ch:[['$e^{$e}'],['$e','That’s a, the point. Plug it into f′($x) = $e^{$x}.'],['1','1 = $e^{0} would be f′(0), but a here is $e.'],['does not exist',DNE]]},
+{g:'AP practice',src:'AP Practice #3',lim:'$h→0',nu:[['tan(3$h)','tan(3([0 + $h]))','f(a+h)'],['','− tan(3·[0])','f(a)']],de:'$h',
+ f:'tan(3$x)',a:'0',work:'f′($x) = 3 sec²(3$x), so f′(0) = 3 sec²(0) = 3',ap:'(B): f(x) = tan 3x, c = 0',
+ ch:[['3'],['1',CH],['0',FA],['1/3','The chain-rule 3 multiplies; it doesn’t divide.']]},
+{g:'AP practice',src:'AP Practice #5',lim:'$h→0',nu:[['ln($e + $h)','ln([$e + $h])','f(a+h)'],['− 1','− ln([$e])','f(a)']],de:'$h',
+ f:'ln $x',a:'$e',work:'f′($x) = 1/$x, so f′($e) = 1/$e ≈ 0.368',ap:'(A): f′(e), where f(x) = ln x',
+ ch:[['1/$e'],['1',FA],['$e','f′($x) = 1/$x, not $x.'],['0','f′($x) = 1/$x is never 0.']]},
+{g:'Worksheet table',src:'Worksheet #4',lim:'$h→0',nu:[['3^{$h}','3^{[0+$h]}','f(a+h)'],['− 1','− 3^{[0]}','f(a)']],de:'$h',
+ f:'3^{$x}',a:'0',work:'f′($x) = 3^{$x} ln 3, so f′(0) = 3^{0} ln 3 = ln 3 ≈ 1.099',
+ ch:[['ln 3'],['1',FA],['3','The derivative of 3^{$x} is 3^{$x} · ln 3.'],['1/ln 3','For exponentials, ln 3 multiplies.']]},
+{g:'Worksheet table',src:'Worksheet #5',lim:'$h→0',nu:[['−R{4 + $h}','−R{[4 + $h]}','f(a+h)'],['+ 2','− (−R{[4]})','f(a)']],de:'$h',
+ f:'−R{$x}',a:'4',work:'f′($x) = −1/(2R{$x}), so f′(4) = −1/(2·2) = −1/4',
+ ch:[['−1/4'],['1/4','Watch the sign: f($x) = −R{$x}.'],['−2',FA],['does not exist',DNE]]},
+{g:'Worksheet table',src:'Worksheet #6',lim:'$h→0',nu:[['(5 + $h)² − (5 + $h)','([5 + $h])² − ([5 + $h])','f(a+h)'],['− 20','− ([5]² − [5])','f(a)']],de:'$h',
+ f:'$x² − $x',a:'5',work:'f′($x) = 2$x − 1, so f′(5) = 9',
+ ch:[['9'],['20',FA],['10','Don’t forget the derivative of −$x.'],['0',DNE]]},
+{g:'Worksheet table',src:'Worksheet #7',lim:'$x→3',nu:[['$x³','([$x])³','f(x)'],['− 27','− [3]³','f(a)']],de:'$x − 3',
+ f:'$x³',a:'3',work:'f′($x) = 3$x², so f′(3) = 27',
+ ch:[['27'],['9','Power rule: bring the 3 down in front.'],['0',DNE],['81','f′($x) = 3$x², and 3 · 3² = 27.']]},
+{g:'Worksheet table',src:'Worksheet #8',lim:'$x→2',nu:[['log₂ $x','log₂([$x])','f(x)'],['− 1','− log₂([2])','f(a)']],de:'$x − 2',
+ f:'log₂ $x',a:'2',work:'f′($x) = 1/($x ln 2), so f′(2) = 1/(2 ln 2) ≈ 0.721',
+ ch:[['1/(2 ln 2)'],['1/2','For log base 2, divide by ln 2 too.'],['1',FA],['1/ln 2','Plug in $x = 2 as well.']]},
+{g:'Worksheet table',src:'Worksheet #9',lim:'$x→1',nu:[['sin($x − 1)','sin([$x] − 1)','f(x)'],['','− sin([1] − 1)','f(a)']],de:'$x − 1',
+ f:'sin($x − 1)',a:'1',work:'f′($x) = cos($x − 1), so f′(1) = cos 0 = 1',
+ ch:[['1'],['0',FA],['cos 1','The input to cosine is $x − 1, and at $x = 1 that’s 0.'],['does not exist',DNE]]},
+{g:'New: chain rule',src:'New #1',lim:'$h→0',nu:[['$e^{3$h}','$e^{3([0+$h])}','f(a+h)'],['− 1','− $e^{3·[0]}','f(a)']],de:'$h',
+ f:'$e^{3$x}',a:'0',work:'f′($x) = 3$e^{3$x}, so f′(0) = 3',
+ ch:[['3'],['1',CH],['$e³','f′(0) = 3$e^{0}. What is $e^{0}?'],['0','Exponentials never have slope 0.']]},
+{g:'New: chain rule',src:'New #2',lim:'$x→π/6',nu:[['sin 2$x','sin(2[$x])','f(x)'],['− R{3}/2','− sin(2·[π/6])','f(a)']],de:'$x − π/6',
+ f:'sin 2$x',a:'π/6',work:'f′($x) = 2 cos 2$x, so f′(π/6) = 2 cos(π/3) = 2 · ½ = 1',
+ ch:[['1'],['1/2','That\u2019s the slope of sin u at u = π/3. But the denominator is $x − π/6, not 2$x − π/3, so $x is the input: f($x) = sin 2$x, a = π/6, and the chain rule supplies the extra 2.'],['R{3}/2',FA],['R{3}','The derivative of sine is cosine, not sine.']]},
+{g:'New: chain rule',src:'New #3',lim:'$h→0',nu:[['R{9 + 3$h}','R{3([3 + $h])}','f(a+h)'],['− 3','− R{3·[3]}','f(a)']],de:'$h',
+ f:'R{3$x}',a:'3',work:'f′($x) = 3/(2R{3$x}), so f′(3) = 3/(2·3) = 1/2',
+ ch:[['1/2'],['1/6','Rewrite 9 + 3$h as 3(3 + $h): the 3 inside gives a chain-rule factor.'],['3',FA],['3/2','Remember the R{3$x} in the denominator: f′(3) = 3/(2·3).']]},
+{g:'New: chain rule',src:'New #4',lim:'$h→0',nu:[['arctan(2$h)','arctan(2([0 + $h]))','f(a+h)'],['','− arctan(2·[0])','f(a)']],de:'$h',
+ f:'arctan(2$x)',a:'0',work:'f′($x) = 2/(1 + 4$x²), so f′(0) = 2',
+ ch:[['2'],['1',CH],['0',FA],['1/2','The chain-rule 2 goes in the numerator.']]},
+{g:'New: inverse trig and √',src:'New #5',lim:'$x→1/2',nu:[['arcsin $x','arcsin([$x])','f(x)'],['− π/6','− arcsin([1/2])','f(a)']],de:'$x − 1/2',
+ f:'arcsin $x',a:'1/2',work:'f′($x) = 1/R{1 − $x²}, so f′(1/2) = 1/R{3/4} = 2/R{3}',
+ ch:[['2/R{3}'],['R{3}/2','That’s R{1 − $x²}. The derivative is 1 over it.'],['π/6',FA],['−2/R{3}','That would be arccos. Arcsin has a positive slope.']]},
+{g:'New: inverse trig and √',src:'New #6',lim:'$h→0',nu:[['arctan(1 + $h)','arctan([1 + $h])','f(a+h)'],['− π/4','− arctan([1])','f(a)']],de:'$h',
+ f:'arctan $x',a:'1',work:'f′($x) = 1/(1 + $x²), so f′(1) = 1/2',
+ ch:[['1/2'],['π/4',FA],['2','f′($x) = 1/(1 + $x²): it’s 1 over 2.'],['1','Plug $x = 1 into 1/(1 + $x²).']]},
+{g:'New: inverse trig and √',src:'New #7',lim:'$x→0',nu:[['arccos $x','arccos([$x])','f(x)'],['− π/2','− arccos([0])','f(a)']],de:[['$x','$x − [0]','x − a']],
+ f:'arccos $x',a:'0',work:'f′($x) = −1/R{1 − $x²}, so f′(0) = −1',
+ ch:[['−1'],['1','Arccos is decreasing: its derivative has a minus sign.'],['π/2',FA],['0','f′(0) = −1/R{1} isn’t 0.']]},
+{g:'New: inverse trig and √',src:'New #8',lim:'$x→4',nu:[['R{$x}','R{[$x]}','f(x)'],['− 2','− R{[4]}','f(a)']],de:'$x − 4',
+ f:'R{$x}',a:'4',work:'f′($x) = 1/(2R{$x}), so f′(4) = 1/4',
+ ch:[['1/4'],['2',FA],['1/2','Don’t forget the 2 in f′($x) = 1/(2R{$x}).'],['does not exist',DNE]]},
+{g:'',src:'New #9',lim:'$h→0',nu:[['tan(π/4 + $h)','tan([π/4 + $h])','f(a+h)'],['− 1','− tan([π/4])','f(a)']],de:'$h',
+ f:'tan $x',a:'π/4',work:'f′($x) = sec² $x, so f′(π/4) = (R{2})² = 2',
+ ch:[['2'],['1',FA],['R{2}','That’s sec(π/4). The derivative of tan is sec², so square it.'],['1/2','sec(π/4) = R{2}, not 1/R{2}.']]},
+{g:'',src:'New #10',lim:'$x→π/4',nu:[['cot $x','cot([$x])','f(x)'],['− 1','− cot([π/4])','f(a)']],de:'$x − π/4',
+ f:'cot $x',a:'π/4',work:'f′($x) = −csc² $x, so f′(π/4) = −(R{2})² = −2',
+ ch:[['−2'],['2','The derivative of cot $x is −csc² $x. Watch the sign.'],['1',FA],['−R{2}','Don’t forget to square: −csc² $x.']]},
+{g:'',src:'New #11',lim:'$h→0',nu:[['sec(π/3 + $h)','sec([π/3 + $h])','f(a+h)'],['− 2','− sec([π/3])','f(a)']],de:'$h',
+ f:'sec $x',a:'π/3',work:'f′($x) = sec $x tan $x, so f′(π/3) = 2 · R{3} = 2R{3}',
+ ch:[['2R{3}'],['2',FA],['R{3}','f′($x) = sec $x tan $x. You kept tan but dropped sec.'],['4','That’s sec². The derivative of sec is sec · tan.']]},
+{g:'',src:'New #12',lim:'$x→π/6',nu:[['csc $x','csc([$x])','f(x)'],['− 2','− csc([π/6])','f(a)']],de:'$x − π/6',
+ f:'csc $x',a:'π/6',work:'f′($x) = −csc $x cot $x, so f′(π/6) = −2 · R{3} = −2R{3}',
+ ch:[['−2R{3}'],['2R{3}','The derivative of csc $x is −csc $x cot $x. Watch the sign.'],['2',FA],['−4','That’s −csc², the derivative of cot. For csc it’s −csc · cot.']]}
+];
+const GR=[['Basic functions',[7,6,17,5,1,4,3,8,0,9,18,19,20,21]],['Chain rule',[2,11,10,12,13]],['Inverse trig',[14,16,15]]];
+const Q=GR.flatMap(([g,ix])=>ix.map(i=>Object.assign({},Q0[i],{g})));
+const tk=t=>typeof t==='string'?'<span>'+m(t)+'</span>':'<span class="tk"><span class="o">'+(t[0]?m(t[0]):'<span style="display:inline-block;width:.9em"></span>')+'</span><span class="r">'+m(t[1])+'</span><span class="tag">'+t[2]+'</span></span>';
+const part=p=>Array.isArray(p)?p.map(tk).join(''):m(p);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const S=Q.map(q=>({order:shuffle(q.ch.map((_,i)=>i)),tried:[],done:false,first:null,found:[],all:false}));
+let qi=0;
+const $=id=>document.getElementById(id);
+
+function render(){
+ const q=Q[qi],s=S[qi];
+ $('card').innerHTML='<div class="top"><span class="src">'+q.src+' · question '+(qi+1)+' of '+Q.length+'</span><span class="ask">Use the magnifier to find f(a), then evaluate the limit.</span></div>'+
+ '<div class="stage" id="stage"><div class="ex" id="ex"><div class="lim">lim<small>'+m(q.lim)+'</small></div><div class="fr"><div class="nu">'+part(q.nu)+'</div><div class="de">'+part(q.de)+'</div></div></div></div>'+
+ '<div class="found"><span id="cnt"></span><button class="btn ghostb" id="all"></button></div>'+
+ '<section class="solve"><h3>To solve the limit, solve for f′(a)</h3><p>No algebra tricks needed. Find the derivative f′(<i>x</i>), then plug in <i>x</i> = <i>a</i>.</p>'+
+ '<div class="chs" id="chs">'+s.order.map((ci,k)=>'<button class="ch" data-c="'+ci+'"><span class="L">'+'ABCD'[k]+'</span><span>'+m(q.ch[ci][0])+'</span></button>').join('')+'</div>'+
+ '<p class="fb" id="fb" aria-live="polite"></p></section><div class="result" id="res"></div>';
+ const ex=$('ex');ex.querySelectorAll('.tk').forEach((t,i)=>{if(s.found[i])t.classList.add('seen');if(s.all)t.classList.add('on')});
+ let g='';$('dots').innerHTML=Q.map((x,i)=>{const h=x.g!==g?'<span class="grp">'+(g=x.g)+'</span>':'';return h+'<button class="dot'+(i===qi?' cur':'')+(S[i].done?' fin':'')+'" data-q="'+i+'" aria-label="Question '+(i+1)+'">'+(i+1)+'</button>'}).join('');
+ $('prev').disabled=qi===0;$('next').textContent=qi===Q.length-1?'Back to first →':'Next question →';
+ paintChoices();count();bindStage();
+}
+function count(){const t=[...$('ex').querySelectorAll('.tk')],n=t.filter(x=>x.classList.contains('seen')).length;
+ S[qi].found=t.map(x=>x.classList.contains('seen'));
+ $('cnt').innerHTML='Hidden function calls found: <b>'+n+' of '+t.length+'</b>'+(n<t.length?' — move the magnifier over the expression':'');
+ $('all').textContent=S[qi].all?'Hide all':'Reveal all'}
+function paintChoices(){const q=Q[qi],s=S[qi],fb=$('fb');
+ document.querySelectorAll('.ch').forEach(b=>{const c=+b.dataset.c;b.classList.toggle('right',s.done&&c===0);b.classList.toggle('wrong',s.tried.includes(c)&&c!==0);b.disabled=s.done||s.tried.includes(c)});
+ const last=s.tried[s.tried.length-1];
+ if(s.done){fb.className='fb ok';fb.textContent=s.first?'Correct on the first try!':'Correct.'}
+ else if(last!==undefined){fb.className='fb no';fb.innerHTML=m(q.ch[last][1])}
+ const r=$('res');r.classList.toggle('show',s.done);
+ if(s.done)r.innerHTML='<div class="m">f(<i>x</i>) = '+m(q.f)+', &nbsp;a = '+m(q.a)+'</div><div class="m">'+m(q.work)+'</div>'+(q.ap?'<p>On the AP exam this matched choice '+m(q.ap)+'.</p>':'');
+}
+function pick(c){const s=S[qi];if(s.done||s.tried.includes(c))return;
+ if(c===0){s.done=true;if(s.first===null)s.first=true;render();return}
+ s.tried.push(c);s.first=false;paintChoices()}
+
+/* ---------- magnifier ---------- */
+const mag=$('mag'),glass=$('glass'),R=90,SC=1.6;
+function bindStage(){const st=$('stage'),ex=$('ex');
+ const move=e=>{const touch=e.pointerType==='touch';const cx=e.clientX,cy=e.clientY-(touch?90:0);
+  mag.style.display='block';mag.style.transform='translate('+(cx-R)+'px,'+(cy-R)+'px)';
+  const rr=(R/SC)+4;let changed=false;
+  ex.querySelectorAll('.tk').forEach(t=>{const b=t.getBoundingClientRect();
+   const dx=Math.max(b.left-cx,0,cx-b.right),dy=Math.max(b.top-cy,0,cy-b.bottom),hit=dx*dx+dy*dy<rr*rr;
+   t.classList.toggle('hot',hit);t.classList.toggle('on',hit||S[qi].all);
+   if(hit&&!t.classList.contains('seen')){t.classList.add('seen');changed=true}});
+  if(changed)count();
+  const r2=ex.getBoundingClientRect(),c=ex.cloneNode(true);c.removeAttribute('id');
+  c.style.width=r2.width+'px';c.style.left=(R-(cx-r2.left)*SC-5)+'px';c.style.top=(R-(cy-r2.top)*SC-5)+'px';c.style.transform='scale('+SC+')';
+  glass.replaceChildren(c)};
+ const hide=()=>{mag.style.display='none';ex.querySelectorAll('.tk').forEach(t=>{t.classList.remove('hot');t.classList.toggle('on',S[qi].all)})};
+ st.addEventListener('pointermove',move);st.addEventListener('pointerdown',move);
+ st.addEventListener('pointerleave',hide);st.addEventListener('pointerup',e=>{if(e.pointerType==='touch')hide()});st.addEventListener('pointercancel',hide);
+ $('all').onclick=()=>{const s=S[qi];s.all=!s.all;ex.querySelectorAll('.tk').forEach(t=>{t.classList.toggle('on',s.all);if(s.all)t.classList.add('seen')});count()};
+}
+
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.q){qi=+b.dataset.q;render()}
+ if(b.dataset.c!==undefined)pick(+b.dataset.c)});
+$('prev').onclick=()=>{if(qi>0){qi--;render()}};
+$('next').onclick=()=>{qi=(qi+1)%Q.length;render()};
+render();
+}
+</script>
+</body>
+</html>
