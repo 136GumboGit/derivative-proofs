@@ -14,3 +14,5 @@ title: Derivative Proofs
 <p><a href="/animations/stick-figure-runner/">Interactive: Stick Figure Runner (velocity) &rarr;</a></p>
 
 <p><a href="/animations/spot-the-derivative/">Interactive: Spot the Derivative Hiding in the Limit &rarr;</a></p>
+
+<p><a href="/animations/periodic-table/">Interactive: Periodic Table (18 vs. 32 columns, trends, bonding) &rarr;</a></p>

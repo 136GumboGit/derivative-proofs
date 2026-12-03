@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interactive Periodic Table</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Figtree:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a classroom wall chart that can rearrange itself — clear, friendly, exact.
+   IDEA: the printed periodic chart, with its two "footnote" rows that slide back home.
+   PICTURE: the table itself, top of page; tiles glide between 18- and 32-column forms.
+   COLOUR and TYPE: white chart paper, black ink, category pastels; Figtree + Atkinson Hyperlegible.
+   LAYOUT: controls, chart, element card, then quiz and discussion questions. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#15171a,#eceef1);--mut:light-dark(#5d6470,#a3aab5);--line:light-dark(#d8dce2,#2f343b);--panel:light-dark(#f4f5f7,#1b1e23);--acc:#0a5cff;--ok:#0b8a4a;--bad:#c8371e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Figtree,system-ui,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(28px,4vw,42px);font-weight:800}
+h2{font-size:24px;font-weight:800;margin-bottom:12px}
+.band{padding:clamp(18px,3vw,36px) max(4vw,14px)}
+.wrap{max-width:1400px;margin:0 auto}
+.sub{color:var(--mut);margin:6px 0 16px;max-width:70ch}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:12px}
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:transparent;color:var(--ink);font:700 15px/1 inherit;font-family:inherit;padding:0 14px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+select,input[type=search]{font:16px inherit;font-family:inherit;min-height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+label.ck{display:inline-flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}
+label.ck input{width:20px;height:20px;accent-color:var(--acc)}
+button:focus-visible,select:focus-visible,input:focus-visible,.t:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.scroller{overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}
+.board{position:relative;transition:width .8s ease,height .8s ease;margin:0 auto}
+.t,.lab,.gap,.ph{position:absolute;left:0;top:0;transition:transform .8s cubic-bezier(.6,0,.25,1),opacity .5s,background .4s}
+.t{border:1px solid rgba(0,0,0,.28);border-radius:5px;color:#15171a;cursor:pointer;padding:2px 3px;display:flex;flex-direction:column;overflow:hidden;font-size:calc(var(--s)*.17)}
+.t .z{line-height:1}.t .sy{font:800 calc(var(--s)*.38)/1 Figtree,sans-serif;text-align:center;margin-top:auto}
+.t .nm{text-align:center;font-size:calc(var(--s)*.14);line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:auto}
+.small .t .nm{display:none}.small .t .sy{margin-bottom:auto}
+.t:hover{z-index:3;box-shadow:0 0 0 2px var(--ink)}
+.t.sel{z-index:4;box-shadow:0 0 0 3px var(--acc)}
+.t.dim{opacity:.18}
+.t.hl{z-index:5;box-shadow:0 0 0 3px #ffb400,0 4px 12px rgba(0,0,0,.3)}
+.t.right{box-shadow:0 0 0 4px var(--ok)}.t.wrong{box-shadow:0 0 0 4px var(--bad)}
+.lab{color:var(--mut);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:calc(var(--s)*.22)}
+.lab.cnt{color:var(--ink);justify-content:flex-start;padding-left:6px}
+.gap{border:1.5px dashed light-dark(#b9c0ca,#454c56);border-radius:5px;background:light-dark(repeating-linear-gradient(45deg,#f5f6f8 0 4px,#fff 4px 8px),repeating-linear-gradient(45deg,#1b1e23 0 4px,#121417 4px 8px));pointer-events:none}
+.ph{border:1.5px solid var(--line);border-radius:5px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:calc(var(--s)*.16);color:var(--mut);background:var(--panel)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 0;font-size:14px}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+.legend i{width:16px;height:16px;border-radius:4px;border:1px solid rgba(0,0,0,.25);display:inline-block}
+.grad{width:180px;height:14px;border-radius:4px;border:1px solid rgba(0,0,0,.25)}
+.note{background:var(--panel);border-left:4px solid var(--acc);padding:10px 14px;border-radius:6px;margin-top:12px;max-width:80ch}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+.card{display:grid;grid-template-columns:120px minmax(0,1fr);gap:18px;align-items:start}
+.big{width:120px;height:120px;border-radius:10px;border:1.5px solid rgba(0,0,0,.3);color:#15171a;padding:8px;display:flex;flex-direction:column}
+.big .sy{font:800 48px/1 Figtree,sans-serif;text-align:center;margin:auto 0 0}.big .nm{text-align:center;font-weight:700;margin-bottom:auto}
+dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px}dt{color:var(--mut)}dd{margin:0;font-weight:700}
+.cfg sup{font-size:.7em}
+.flag{color:var(--bad);font-weight:700}
+.quiz{background:var(--panel);border-radius:12px;padding:18px}
+.qtext{font:800 21px/1.25 Figtree,sans-serif;margin:10px 0}
+.fb{min-height:48px;margin:8px 0}
+.btn{font:700 16px inherit;font-family:inherit;min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--ink);color:var(--bg);cursor:pointer}
+.btn.alt{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+.score{display:flex;gap:18px;font-weight:700}
+ol.qs{padding-left:22px;margin:0}ol.qs li{margin-bottom:12px}
+details{margin-top:4px;color:var(--mut)}summary{cursor:pointer;color:var(--acc);font-weight:700}
+@media(prefers-reduced-motion:reduce){.t,.lab,.gap,.ph,.board{transition:none}}
+</style>
+</head>
+<body>
+<div class="band"><div class="wrap">
+  <h1>Interactive Periodic Table</h1>
+  <p class="sub">Tap any element for its details. Switch to the <b>32-column</b> view to slide the two bottom rows back into place and see why the chart has gaps.</p>
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Layout">
+      <button id="b18" aria-pressed="true">18 columns</button><button id="b32" aria-pressed="false">32 columns</button>
+    </div>
+    <label>Color by
+      <select id="colorBy">
+        <option value="cat">Element family</option><option value="metal">Metals vs. nonmetals</option><option value="block">Block (s, p, d, f)</option>
+        <option value="state">State at room temp</option><option value="en">Electronegativity</option>
+        <option value="mass">Atomic mass</option><option value="val">Valence electrons</option>
+      </select></label>
+    <label class="ck"><input type="checkbox" id="gaps"> Show empty spaces</label>
+    <input type="search" id="find" placeholder="Find element…" aria-label="Find element">
+  </div>
+  <div class="scroller"><div class="board" id="board"></div></div>
+  <div class="legend" id="legend"></div>
+  <div class="note" id="insight"></div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap cols">
+  <section>
+    <h2>Element card</h2>
+    <div id="card" class="card"></div>
+  </section>
+  <section class="quiz">
+    <h2>Quiz mode</h2>
+    <div class="score"><span>Score: <span id="sc">0</span>/<span id="tot">0</span></span><span>Streak: <span id="st">0</span></span></div>
+    <div class="qtext" id="qtext">Press Start, then answer by tapping the table.</div>
+    <div class="fb" id="fb"></div>
+    <button class="btn" id="qgo">Start quiz</button> <button class="btn alt" id="qstop" hidden>Stop</button>
+  </section>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <h2>Discussion questions</h2>
+  <ol class="qs" id="disc"></ol>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <h2>Bonding questions</h2>
+  <p class="sub">Use the table to help you. Color by <b>Metals vs. nonmetals</b>, <b>Valence electrons</b> or <b>Electronegativity</b>.</p>
+  <ol class="qs" id="bond"></ol>
+</div></div>
+
+<script>
+{
+const RAW=`H,Hydrogen,1.008,2.20|He,Helium,4.0026,|Li,Lithium,6.94,0.98|Be,Beryllium,9.0122,1.57|B,Boron,10.81,2.04|C,Carbon,12.011,2.55|N,Nitrogen,14.007,3.04|O,Oxygen,15.999,3.44|F,Fluorine,18.998,3.98|Ne,Neon,20.180,|Na,Sodium,22.990,0.93|Mg,Magnesium,24.305,1.31|Al,Aluminum,26.982,1.61|Si,Silicon,28.085,1.90|P,Phosphorus,30.974,2.19|S,Sulfur,32.06,2.58|Cl,Chlorine,35.45,3.16|Ar,Argon,39.95,|K,Potassium,39.098,0.82|Ca,Calcium,40.078,1.00|Sc,Scandium,44.956,1.36|Ti,Titanium,47.867,1.54|V,Vanadium,50.942,1.63|Cr,Chromium,51.996,1.66|Mn,Manganese,54.938,1.55|Fe,Iron,55.845,1.83|Co,Cobalt,58.933,1.88|Ni,Nickel,58.693,1.91|Cu,Copper,63.546,1.90|Zn,Zinc,65.38,1.65|Ga,Gallium,69.723,1.81|Ge,Germanium,72.630,2.01|As,Arsenic,74.922,2.18|Se,Selenium,78.971,2.55|Br,Bromine,79.904,2.96|Kr,Krypton,83.798,3.00|Rb,Rubidium,85.468,0.82|Sr,Strontium,87.62,0.95|Y,Yttrium,88.906,1.22|Zr,Zirconium,91.224,1.33|Nb,Niobium,92.906,1.6|Mo,Molybdenum,95.95,2.16|Tc,Technetium,(98),1.9|Ru,Ruthenium,101.07,2.2|Rh,Rhodium,102.91,2.28|Pd,Palladium,106.42,2.20|Ag,Silver,107.87,1.93|Cd,Cadmium,112.41,1.69|In,Indium,114.82,1.78|Sn,Tin,118.71,1.96|Sb,Antimony,121.76,2.05|Te,Tellurium,127.60,2.1|I,Iodine,126.90,2.66|Xe,Xenon,131.29,2.6|Cs,Cesium,132.91,0.79|Ba,Barium,137.33,0.89|La,Lanthanum,138.91,1.10|Ce,Cerium,140.12,1.12|Pr,Praseodymium,140.91,1.13|Nd,Neodymium,144.24,1.14|Pm,Promethium,(145),1.13|Sm,Samarium,150.36,1.17|Eu,Europium,151.96,1.2|Gd,Gadolinium,157.25,1.2|Tb,Terbium,158.93,1.2|Dy,Dysprosium,162.50,1.22|Ho,Holmium,164.93,1.23|Er,Erbium,167.26,1.24|Tm,Thulium,168.93,1.25|Yb,Ytterbium,173.05,1.1|Lu,Lutetium,174.97,1.27|Hf,Hafnium,178.49,1.3|Ta,Tantalum,180.95,1.5|W,Tungsten,183.84,2.36|Re,Rhenium,186.21,1.9|Os,Osmium,190.23,2.2|Ir,Iridium,192.22,2.20|Pt,Platinum,195.08,2.28|Au,Gold,196.97,2.54|Hg,Mercury,200.59,2.00|Tl,Thallium,204.38,1.62|Pb,Lead,207.2,2.33|Bi,Bismuth,208.98,2.02|Po,Polonium,(209),2.0|At,Astatine,(210),2.2|Rn,Radon,(222),2.2|Fr,Francium,(223),0.7|Ra,Radium,(226),0.9|Ac,Actinium,(227),1.1|Th,Thorium,232.04,1.3|Pa,Protactinium,231.04,1.5|U,Uranium,238.03,1.38|Np,Neptunium,(237),1.36|Pu,Plutonium,(244),1.28|Am,Americium,(243),1.3|Cm,Curium,(247),1.28|Bk,Berkelium,(247),1.3|Cf,Californium,(251),1.3|Es,Einsteinium,(252),1.3|Fm,Fermium,(257),1.3|Md,Mendelevium,(258),1.3|No,Nobelium,(259),1.3|Lr,Lawrencium,(266),|Rf,Rutherfordium,(267),|Db,Dubnium,(268),|Sg,Seaborgium,(269),|Bh,Bohrium,(270),|Hs,Hassium,(269),|Mt,Meitnerium,(278),|Ds,Darmstadtium,(281),|Rg,Roentgenium,(282),|Cn,Copernicium,(285),|Nh,Nihonium,(286),|Fl,Flerovium,(289),|Mc,Moscovium,(290),|Lv,Livermorium,(293),|Ts,Tennessine,(294),|Og,Oganesson,(294),`;
+const START=[0,1,3,11,19,37,55,87],NOBLE=[2,10,18,36,54,86,118];
+const CATS={alk:['Alkali metal','#ff9b8a'],ae:['Alkaline earth metal','#ffc98a'],tm:['Transition metal','#f5e08a'],pt:['Post-transition metal','#b9d7a8'],ml:['Metalloid','#8fd6c3'],nm:['Other nonmetal','#9fd0ff'],hal:['Halogen','#b8b4ff'],ng:['Noble gas','#e2b0f0'],lan:['Lanthanide','#f7b6cf'],act:['Actinide','#e8a3a3']};
+const inS=(z,a)=>a.includes(z);
+function cat(z){if(inS(z,[3,11,19,37,55,87]))return'alk';if(inS(z,[4,12,20,38,56,88]))return'ae';if(inS(z,NOBLE))return'ng';if(inS(z,[9,17,35,53,85,117]))return'hal';if(inS(z,[5,14,32,33,51,52]))return'ml';if(inS(z,[1,6,7,8,15,16,34]))return'nm';if(z>=57&&z<=71)return'lan';if(z>=89&&z<=103)return'act';if(inS(z,[13,31,49,50,81,82,83,84,113,114,115,116]))return'pt';return'tm'}
+const EL=RAW.split('|').map((r,i)=>{const[sym,name,m,en]=r.split(','),z=i+1;let p=1;while(z>=START[p+1])p++;const o=z-START[p];let g=null,f=null;
+  if(p===1)g=z===1?1:18;else if(p<=3)g=o<2?o+1:o+11;else if(p<=5)g=o+1;else{if(o<2)g=o+1;else if(o<=16){f=o-2;if(f===14)g=3}else g=o-13}
+  const blk=f!==null&&f<14?'f':(g<=2||z===2)?'s':g>=13?'p':'d';
+  return{z,sym,name,mass:m,en:en?+en:null,p,g,f,blk,cat:cat(z),state:inS(z,[1,2,7,8,9,10,17,18,36,54,86])?'Gas':inS(z,[35,80])?'Liquid':z>=104?'Unknown':'Solid'}});
+const bySym={};EL.forEach(e=>bySym[e.sym.toLowerCase()]=e);
+const valence=e=>e.z===2?2:e.blk==='s'?e.g:e.blk==='p'?e.g-10:null;
+/* electron configuration (Aufbau + known exceptions) */
+const ORB=['1s','2s','2p','3s','3p','4s','3d','4p','5s','4d','5p','6s','4f','5d','6p','7s','5f','6d','7p'],CAP={s:2,p:6,d:10,f:14};
+const EXC={24:{'4s':1,'3d':5},29:{'4s':1,'3d':10},41:{'5s':1,'4d':4},42:{'5s':1,'4d':5},44:{'5s':1,'4d':7},45:{'5s':1,'4d':8},46:{'5s':0,'4d':10},47:{'5s':1,'4d':10},57:{'4f':0,'5d':1},58:{'4f':1,'5d':1},64:{'4f':7,'5d':1},78:{'6s':1,'5d':9},79:{'6s':1,'5d':10},89:{'5f':0,'6d':1},90:{'5f':0,'6d':2},91:{'5f':2,'6d':1},92:{'5f':3,'6d':1},93:{'5f':4,'6d':1},96:{'5f':7,'6d':1},103:{'6d':0,'7p':1}};
+function fill(z){const c={};let n=z;for(const o of ORB){const k=Math.min(n,CAP[o[1]]);if(k>0)c[o]=k;n-=k;if(!n)break}return c}
+function fmt(c,z){let core=0;for(const g of NOBLE)if(g<z)core=g;const cc=core?fill(core):{};
+  const parts=ORB.filter(o=>c[o]&&!(cc[o]&&cc[o]===c[o]&&core)).map(o=>`${o}<sup>${c[o]}</sup>`);
+  return(core?`[${EL[core-1].sym}] `:'')+parts.join(' ')}
+function config(z){const a=fill(z);if(!EXC[z])return{s:fmt(a,z)};const b={...a,...EXC[z]};Object.keys(b).forEach(k=>{if(!b[k])delete b[k]});return{s:fmt(b,z),pred:fmt(a,z)}}
+const plain=s=>s.replace(/<sup>(\d+)<\/sup>/g,(m,d)=>[...d].map(x=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[x]).join(''));
+
+/* layout */
+let wide=false,s=50;const board=document.getElementById('board');
+function pos(e){if(wide){if(e.f!==null)return[e.f===14?17:3+e.f,e.p-1];return[e.g<=2?e.g:e.g===3?17:e.g+14,e.p-1]}
+  if(e.f!==null&&e.f<14)return[3+e.f,e.p===6?7.6:8.6];if(e.f===14)return[17,e.p===6?7.6:8.6];return[e.g,e.p-1]}
+const COLS=()=>wide?32:18,ROWS=()=>wide?7:9.6,PADL=.8,PADT=.6,PADR=1.6;
+function gcol(g){return wide?(g<=2?g:g===3?17:g+14):g}
+board.innerHTML=EL.map(e=>`<div class="t" tabindex="0" role="button" data-z="${e.z}" aria-label="${e.name}, ${e.z}"><span class="z">${e.z}</span><span class="sy">${e.sym}</span><span class="nm">${e.name}</span></div>`).join('')+
+  Array.from({length:18},(_,i)=>`<div class="lab grp" data-g="${i+1}">${i+1}</div>`).join('')+
+  [1,2,3,4,5,6,7].map(p=>`<div class="lab per" data-p="${p}">${p}</div><div class="lab cnt" data-c="${p}">${[2,8,8,18,18,32,32][p-1]}</div>`).join('')+
+  `<div class="ph" data-ph="6">57–71</div><div class="ph" data-ph="7">89–103</div><div id="gapl"></div>`;
+const tiles=[...board.querySelectorAll('.t')];
+function place(el,x,y,w=1,h=1){el.style.transform=`translate(${(x-1+PADL)*s}px,${(y+PADT)*s}px)`;el.style.width=w*s-2+'px';el.style.height=h*s-2+'px'}
+function layout(){const avail=board.parentElement.clientWidth;s=Math.max(30,Math.min(64,Math.floor(avail/(COLS()+PADL+PADR))));
+  board.style.setProperty('--s',s+'px');board.classList.toggle('small',s<50);
+  board.style.width=(COLS()+PADL+PADR)*s+'px';board.style.height=(ROWS()+PADT)*s+'px';
+  tiles.forEach((t,i)=>{const[x,y]=pos(EL[i]);place(t,x,y)});
+  board.querySelectorAll('.grp').forEach(l=>{place(l,gcol(+l.dataset.g),-PADT,1,PADT);l.style.height=PADT*s+'px'});
+  board.querySelectorAll('.per').forEach(l=>{const p=+l.dataset.p;l.style.transform=`translate(0px,${(p-1+PADT)*s}px)`;l.style.width=PADL*s+'px';l.style.height=s+'px'});
+  board.querySelectorAll('.cnt').forEach(l=>{const p=+l.dataset.c;place(l,COLS()+1,p-1,PADR,1);l.textContent=[2,8,8,18,18,32,32][p-1]+(!wide&&p>5?'*':'')});
+  board.querySelectorAll('.ph').forEach(l=>{place(l,3,+l.dataset.ph-1);l.style.opacity=wide?0:1;l.style.pointerEvents=wide?'none':''});
+  drawGaps()}
+function drawGaps(){const g=document.getElementById('gapl');if(!document.getElementById('gaps').checked){g.innerHTML='';return}
+  const used=new Set(EL.map(e=>pos(e).join(',')));if(!wide){used.add('3,5');used.add('3,6')}
+  let h='';for(let y=0;y<7;y++)for(let x=1;x<=COLS();x++)if(!used.has(x+','+y))h+=`<div class="gap" style="transform:translate(${(x-1+PADL)*s}px,${(y+PADT)*s}px);width:${s-2}px;height:${s-2}px"></div>`;
+  g.innerHTML=h}
+
+/* colouring */
+const mix=(a,b,t)=>'#'+[0,2,4].map(i=>Math.round(parseInt(a.substr(i+1,2),16)*(1-t)+parseInt(b.substr(i+1,2),16)*t).toString(16).padStart(2,'0')).join('');
+const ramp=t=>t<.5?mix('#fff7d6','#ffa95c',t*2):mix('#ffa95c','#d6336c',(t-.5)*2);
+const BLK={s:['s-block','#ff9b8a'],p:['p-block','#9fd0ff'],d:['d-block','#f5e08a'],f:['f-block','#f7b6cf']};
+const MT={metal:['Metal','#9fb6cf'],tm:['Transition metal (incl. f-block)','#f5e08a'],ml:['Metalloid','#8fd6c3'],nm:['Nonmetal','#ffb3a7']};
+const mtype=e=>['tm','lan','act'].includes(e.cat)?'tm':['alk','ae','pt'].includes(e.cat)?'metal':e.cat==='ml'?'ml':'nm';
+const ST={Solid:'#d9dde3',Liquid:'#7fb8ff',Gas:'#ffd27f',Unknown:'#ffffff'};
+const VAL=['#ffffff','#ff9b8a','#ffc98a','#f5e08a','#c7e29a','#8fd6c3','#9fd0ff','#b8b4ff','#e2b0f0'];
+const massNum=e=>parseFloat(e.mass.replace(/[()]/g,''));
+function color(e,by){if(by==='cat')return CATS[e.cat][1];if(by==='metal')return MT[mtype(e)][1];if(by==='block')return BLK[e.blk][1];if(by==='state')return ST[e.state];
+  if(by==='en')return e.en==null?'#f1f2f4':ramp((e.en-.7)/3.3);if(by==='mass')return ramp(massNum(e)/294);const v=valence(e);return v==null?'#f1f2f4':VAL[v]}
+function paint(){const by=document.getElementById('colorBy').value;tiles.forEach((t,i)=>t.style.background=color(EL[i],by));
+  const L=document.getElementById('legend');const sw=(c,n)=>`<span><i style="background:${c}"></i>${n}</span>`;
+  if(by==='cat')L.innerHTML=Object.values(CATS).map(([n,c])=>sw(c,n)).join('');
+  else if(by==='metal')L.innerHTML=Object.values(MT).map(([n,c])=>sw(c,n)).join('')+'<span>Metals sit on the left, nonmetals on the upper right, and metalloids along the staircase between them.</span>';
+  else if(by==='block')L.innerHTML=Object.values(BLK).map(([n,c])=>sw(c,n)).join('')+(wide?'<span>Each block is now one solid rectangle: s is 2 wide, f is 14, d is 10, p is 6.</span>':'<span>Switch to 32 columns to see each block as one rectangle.</span>');
+  else if(by==='state')L.innerHTML=Object.entries(ST).map(([n,c])=>sw(c,n)).join('');
+  else if(by==='val')L.innerHTML=VAL.slice(1).map((c,i)=>sw(c,i+1)).join('')+sw('#f1f2f4','Varies (transition & inner transition)');
+  else{const lo=by==='en'?'0.7 (low)':'1 u',hi=by==='en'?'4.0 (high)':'294 u';L.innerHTML=`<span>${lo}</span><span class="grad" style="background:linear-gradient(90deg,${[0,.25,.5,.75,1].map(ramp).join(',')})"></span><span>${hi}</span>`+(by==='en'?sw('#f1f2f4','No value (most noble gases, newest elements)'):'')}}
+
+/* insight note */
+function insight(){document.getElementById('insight').innerHTML=wide?
+  `<b>32-column view.</b> The f-block (pink rows) now sits inside periods 6 and 7, so every period is one unbroken row. The numbers on the right are period lengths: <b>2, 8, 8, 18, 18, 32, 32</b>. The new lengths are 2×1², 2×2², 2×3², 2×4², and each one appears twice. The empty spaces in periods 1–3 are where the d- and f-blocks haven't started yet. Turn on <i>Show empty spaces</i> to see them.`:
+  `<b>18-column view.</b> This is the usual textbook layout. The two bottom rows really belong in periods 6 and 7 (marked 57–71 and 89–103). They are pulled out only so the chart fits on a page. Periods marked * include their bottom row. Tap <b>32 columns</b> to put them back.`}
+
+/* element card */
+let selZ=null;
+function show(z){selZ=z;tiles.forEach(t=>t.classList.toggle('sel',+t.dataset.z===z));const e=EL[z-1],c=config(z),v=valence(e);
+  document.getElementById('card').innerHTML=`<div class="big" style="background:${CATS[e.cat][1]}"><span>${e.z}</span><span class="sy">${e.sym}</span><span class="nm">${e.name}</span></div>
+  <dl><dt>Atomic mass</dt><dd>${e.mass} u${e.mass.includes('(')?' <span style="font-weight:400;color:var(--mut)">(most stable isotope)</span>':''}</dd>
+  <dt>Family</dt><dd>${CATS[e.cat][0]}</dd><dt>Period / group</dt><dd>Period ${e.p}, ${e.g?'group '+e.g:'f-block (no group number)'}</dd>
+  <dt>Block</dt><dd>${e.blk}-block</dd><dt>State (25 °C)</dt><dd>${e.state}</dd>
+  <dt>Electronegativity</dt><dd>${e.en??'—'}</dd><dt>Valence e⁻</dt><dd>${v??'varies'}</dd>
+  <dt>Electron config.</dt><dd class="cfg">${c.s}${z>=104?' <span style="font-weight:400;color:var(--mut)">(predicted)</span>':''}${c.pred?`<br><span class="flag">Exception!</span> <span style="font-weight:400">The Aufbau rule predicts ${c.pred}</span>`:''}</dd></dl>`}
+
+/* quiz */
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const FAM={alk:'alkali metal',ae:'alkaline earth metal',hal:'halogen',ng:'noble gas'};
+const GEN=[
+ ()=>{const e=rnd(EL.filter(e=>e.f===null&&e.z<=86));return{q:`Tap the element in period ${e.p}, group ${e.g}.`,ok:[e.z],hint:'Periods are rows (left numbers); groups are columns (top numbers).'}},
+ ()=>{const k=rnd(Object.keys(FAM)),e=rnd(EL.filter(x=>x.cat===k&&x.z<=86&&x.p>1));return{q:`Tap the ${FAM[k]} in period ${e.p}.`,ok:[e.z],hint:`Every ${FAM[k]} is in the same column.`}},
+ ()=>{const e=rnd(EL.filter(x=>valence(x)&&x.p>=2&&x.p<=5));return{q:`Tap the period ${e.p} element with ${valence(e)} valence electron${valence(e)>1?'s':''}.`,ok:[e.z],hint:'For main-group elements, valence electrons = last digit of the group number (groups 1, 2, 13–18).'}},
+ ()=>{const e=rnd(EL.filter(x=>x.z<=56||[78,79,80,82,92,86].includes(x.z)));return{q:`Tap ${e.name}.`,ok:[e.z],hint:`Its symbol is ${e.sym}.`}},
+ ()=>{const n=1+Math.floor(Math.random()*56);return{q:`Tap element number ${n}.`,ok:[n],hint:'The atomic number is the small number in the corner — it counts protons.'}},
+ ()=>{let a,b;do{a=rnd(EL.filter(x=>x.en&&x.z<=56));b=rnd(EL.filter(x=>x.en&&x.z<=56&&x.z!==a.z&&(x.p===a.p||x.g===a.g)))}while(!b||a.en===b.en);
+   const w=a.en>b.en?a:b;return{q:`Which is more electronegative: ${a.name} (${a.sym}) or ${b.name} (${b.sym})? Tap it.`,ok:[w.z],only:[a.z,b.z],hint:'Electronegativity rises toward the upper right (fluorine is highest).'}},
+ ()=>{const e=rnd(EL.filter(x=>x.z>=3&&x.z<=36));return{q:`Tap the element with electron configuration ${plain(config(e.z).s)}.`,ok:[e.z],hint:'Count the electrons after the noble-gas core and add the core’s atomic number.'}}];
+let Q=null,score=0,total=0,streak=0;
+function nextQ(){tiles.forEach(t=>t.classList.remove('right','wrong','hl','dim'));Q=rnd(GEN)();
+  if(Q.only)tiles.forEach(t=>{const z=+t.dataset.z;t.classList.toggle('hl',Q.only.includes(z));t.classList.toggle('dim',!Q.only.includes(z))});
+  document.getElementById('qtext').textContent=Q.q;document.getElementById('fb').textContent='';document.getElementById('qgo').textContent='Skip';Q.done=false}
+function answer(z){if(!Q||Q.done)return false;if(Q.only&&!Q.only.includes(z))return true;Q.done=true;total++;const ok=Q.ok.includes(z),t=tiles[z-1];
+  if(ok){score++;streak++;t.classList.add('right');document.getElementById('fb').innerHTML=`<b style="color:var(--ok)">Correct!</b> ${EL[z-1].name} (${EL[z-1].sym}).`}
+  else{streak=0;t.classList.add('wrong');tiles[Q.ok[0]-1].classList.add('right');document.getElementById('fb').innerHTML=`<b style="color:var(--bad)">Not quite.</b> You tapped ${EL[z-1].name}; the answer is ${EL[Q.ok[0]-1].name} (green). ${Q.hint}`}
+  ['sc','tot','st'].forEach((id,i)=>document.getElementById(id).textContent=[score,total,streak][i]);document.getElementById('qgo').textContent='Next question';show(z);return true}
+document.getElementById('qgo').onclick=()=>{document.getElementById('qstop').hidden=false;nextQ()};
+document.getElementById('qstop').onclick=()=>{Q=null;tiles.forEach(t=>t.classList.remove('right','wrong','hl','dim'));document.getElementById('qtext').textContent='Quiz stopped. Press Start to try again.';document.getElementById('fb').textContent='';document.getElementById('qgo').textContent='Start quiz';document.getElementById('qstop').hidden=true};
+
+/* events */
+board.addEventListener('click',ev=>{const t=ev.target.closest('.t');if(!t)return;const z=+t.dataset.z;if(Q&&!Q.done){answer(z);return}show(z)});
+board.addEventListener('keydown',ev=>{if((ev.key==='Enter'||ev.key===' ')&&ev.target.classList.contains('t')){ev.preventDefault();ev.target.click()}});
+const setWide=w=>{wide=w;document.getElementById('b18').setAttribute('aria-pressed',!w);document.getElementById('b32').setAttribute('aria-pressed',w);layout();insight();paint()};
+document.getElementById('b18').onclick=()=>setWide(false);document.getElementById('b32').onclick=()=>setWide(true);
+document.getElementById('colorBy').onchange=paint;document.getElementById('gaps').onchange=drawGaps;
+document.getElementById('find').addEventListener('input',ev=>{const v=ev.target.value.trim().toLowerCase();if(Q&&!Q.done)return;
+  tiles.forEach((t,i)=>{const e=EL[i];t.classList.toggle('dim',!!v&&!(e.name.toLowerCase().startsWith(v)||e.sym.toLowerCase()===v||String(e.z)===v))});
+  const hit=EL.find(e=>v&&(e.sym.toLowerCase()===v||e.name.toLowerCase().startsWith(v)||String(e.z)===v));if(hit)show(hit.z)});
+const ro=new ResizeObserver(()=>layout());ro.observe(board.parentElement);
+
+/* discussion questions */
+const DISC=[
+ ['Switch to 32 columns. Why is period 1 only 2 elements long, while period 6 is 32 elements long?','Period 1 fills only the 1s orbital (2 electrons). Period 6 fills 6s, 4f, 5d and 6p: 2 + 14 + 10 + 6 = 32.'],
+ ['The period lengths are 2, 8, 8, 18, 18, 32, 32. What pattern do you see? Predict the length of period 8.','Each new length is 2n² (2, 8, 18, 32), and each one appears twice. Period 8 would add a g-block, which gives 50 elements.'],
+ ['In the 32-column view, where are the empty spaces, and why are they there?','They are in periods 1–3 (and the f-block area of periods 4–5). Those periods have no d or f orbitals to fill yet, so there are no elements to put in those columns.'],
+ ['Why do most printed charts pull the bottom two rows out?','So the chart fits on a page. A 32-column chart is very wide, and nothing about the chemistry changes.'],
+ ['Color by electronegativity. Describe the trend across a period and down a group. Why are most noble gases blank?','It increases left to right and decreases going down, so it is highest at the upper right (F). Most noble gases rarely form bonds, so they have no standard value.'],
+ ['Color by state. Where are all the gases? Which two elements are liquids at room temperature?','The gases are H, N, O, F, Cl and the noble gases, all at the upper right. The two liquids are bromine (Br) and mercury (Hg).'],
+ ['Look at the electron configurations of chromium (Cr) and copper (Cu). What do these two exceptions have in common?','Each moves one 4s electron into 3d to make a half-filled (d⁵) or completely filled (d¹⁰) subshell, which is more stable.'],
+ ['Color by valence electrons. How does the group number tell you the number of valence electrons for main-group elements?','Groups 1 and 2 have 1 and 2. Groups 13–18 have 3–8 (the last digit of the group number). Helium is the exception, with 2.'],
+ ['Find argon and potassium. Which has the larger atomic mass? Why does this show that the table is ordered by atomic number, not mass?','Argon (39.95 u) is heavier than potassium (39.10 u), but it comes first. Te/I and Co/Ni are other pairs like this.'],
+ ['Above and beyond: some chemists argue that lanthanum (La), not lutetium (Lu), belongs under yttrium. Which placement does this chart use, and what evidence would help you decide?','This chart puts Lu under Y, so the f-block is exactly 14 wide. Compare electron configurations and properties such as atomic radius.']];
+const BOND=[
+ ['Color by metals vs. nonmetals. A metal and a nonmetal usually form what kind of bond? What about two nonmetals?','A metal and a nonmetal form an ionic bond, because electrons are transferred. Two nonmetals form a covalent bond, because electrons are shared.'],
+ ['Classify each bond as ionic or covalent: NaCl, CO₂, MgO, H₂O, KBr, CH₄.','Ionic: NaCl, MgO, KBr. Covalent: CO₂, H₂O, CH₄.'],
+ ['Sodium is in group 1 and chlorine is in group 17. Which atom loses an electron, which gains one, and what ions form?','Sodium loses 1 electron to become Na⁺. Chlorine gains 1 electron to become Cl⁻. Both end up with a full outer shell (an octet).'],
+ ['Use group numbers to predict the usual charge of the ion formed by Mg, Al, O, N and Br.','Mg²⁺, Al³⁺, O²⁻, N³⁻, Br⁻. Metals lose their valence electrons; nonmetals gain enough to reach 8.'],
+ ['Predict the chemical formula for the compound formed by: (a) calcium and chlorine, (b) aluminum and oxygen, (c) lithium and nitrogen.','(a) CaCl₂ (b) Al₂O₃ (c) Li₃N. The total positive charge must equal the total negative charge.'],
+ ['Why do noble gases almost never form bonds?','They already have a full outer shell (8 valence electrons, or 2 for helium), so they have no need to gain, lose or share electrons.'],
+ ['Draw the Lewis dot structure for water (H₂O). How many shared pairs and how many lone pairs does oxygen have?','Oxygen has 2 shared pairs (one with each H) and 2 lone pairs, for 8 electrons around it in all.'],
+ ['Color by electronegativity. In an H–Cl bond, which atom pulls the shared electrons more strongly? Is the bond polar or nonpolar? What about Cl–Cl?','Cl (3.16) pulls harder than H (2.20), so H–Cl is polar covalent and Cl has a partial negative charge. Cl–Cl is nonpolar because the two atoms are identical.'],
+ ['Rank these bonds from least polar to most polar using electronegativity differences: C–H, O–H, Na–Cl.','C–H (difference 0.35) < O–H (1.24) < Na–Cl (2.23). A large difference (about 1.7 or more) is usually treated as ionic.'],
+ ['Metals such as copper conduct electricity and can be bent without breaking. How does the “sea of electrons” model of metallic bonding explain this?','In metallic bonding, the valence electrons are free to move between the metal ions. Moving electrons carry current, and the ions can slide past each other without breaking the bond.'],
+ ['Seven elements exist as two-atom (diatomic) molecules: H₂, N₂, O₂, F₂, Cl₂, Br₂, I₂. Find them on the table. What pattern do you see, and what type of bond holds each pair together?','Except for hydrogen, they make a “7” shape starting at nitrogen (N, O, F, then down group 17). All are nonmetals joined by covalent bonds (single, double or triple).'],
+ ['Carbon has 4 valence electrons. How many covalent bonds does carbon usually form, and why?','Four bonds. Sharing 4 more electrons gives carbon a full octet.']];
+document.getElementById('bond').innerHTML=BOND.map(([q,a])=>`<li>${q}<details><summary>Teacher note</summary>${a}</details></li>`).join('');
+document.getElementById('disc').innerHTML=DISC.map(([q,a])=>`<li>${q}<details><summary>Teacher note</summary>${a}</details></li>`).join('');
+
+paint();insight();layout();show(26);
+}
+</script>
+</body>
+</html>
